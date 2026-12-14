@@ -6,16 +6,19 @@
  * episode.
  */
 import ListviewItem from "@/components/ListviewItem.vue";
+import { preferTrackArtwork } from "@/composables/trackArtworkPreference";
 import { handleMenuBtnClick } from "@/helpers/media_item_actions";
 import {
   AlbumType,
+  ImageType,
   MediaType,
   type Album,
   type ItemMapping,
+  type MediaItemImage,
   type MediaItemType,
 } from "@/plugins/api/interfaces";
 import { mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { album } from "../fixtures/album";
 import { artist } from "../fixtures/artist";
 import { podcastEpisode } from "../fixtures/podcastEpisode";
@@ -231,5 +234,62 @@ describe("ListviewItem for a podcast episode", () => {
     const wrapper = mountRow(podcastEpisode());
 
     expect(wrapper.get(".subtitle").text()).toBe("");
+  });
+});
+
+// the album details track list shows a track's own artwork when the server's
+// prefer_track_artwork setting is on and the track carries its own thumb
+describe("ListviewItem album track artwork", () => {
+  const ownThumb = {
+    type: ImageType.THUMB,
+    path: "https://example.com/art.jpg",
+    provider: "opensubsonic--instance",
+    remotely_accessible: true,
+  } as MediaItemImage;
+
+  const albumTrack = (trackNumber: number) =>
+    track({ track_number: trackNumber, metadata: { images: [ownThumb] } });
+
+  function mountAlbumRow(item: MediaItemType) {
+    return mount(ListviewItem, {
+      props: { item, isSelected: false, albumTrackView: true },
+      global: { mocks: { $t: (key: string) => key } },
+    });
+  }
+
+  afterEach(() => {
+    preferTrackArtwork.value = false;
+  });
+
+  it("shows the track's own artwork when the setting is on", () => {
+    preferTrackArtwork.value = true;
+
+    const wrapper = mountAlbumRow(albumTrack(5));
+
+    expect(
+      wrapper.getComponent({ name: "MediaItemThumb" }).props("item"),
+    ).toMatchObject({ track_number: 5 });
+    expect(wrapper.find(".track-number").exists()).toBe(false);
+    expect(wrapper.find(".listitem-play-blue").exists()).toBe(true);
+  });
+
+  it("keeps the track number while the setting is off", () => {
+    const wrapper = mountAlbumRow(albumTrack(5));
+
+    expect(wrapper.findComponent({ name: "MediaItemThumb" }).exists()).toBe(
+      false,
+    );
+    expect(wrapper.get(".track-number").text()).toBe("5");
+  });
+
+  it("keeps the track number when the track has no own artwork", () => {
+    preferTrackArtwork.value = true;
+
+    const wrapper = mountAlbumRow(track({ track_number: 5 }));
+
+    expect(wrapper.findComponent({ name: "MediaItemThumb" }).exists()).toBe(
+      false,
+    );
+    expect(wrapper.get(".track-number").text()).toBe("5");
   });
 });

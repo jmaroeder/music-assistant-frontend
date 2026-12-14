@@ -27,8 +27,12 @@ vi.mock("@/plugins/api", () => ({
 
 vi.mock("@/plugins/auth", () => ({ authManager: { hasScope: vi.fn() } }));
 
-const { getMediaItemImage, getMediaItemImageUrl, getTrackReleaseYear } =
-  await import("./utils");
+const {
+  getMediaItemImage,
+  getMediaItemImageUrl,
+  getTrackOwnThumb,
+  getTrackReleaseYear,
+} = await import("./utils");
 
 const image = (
   provider: string,
@@ -179,6 +183,29 @@ describe("getMediaItemImage with prefer_track_artwork", () => {
     expect(
       getMediaItemImage(artist({ metadata: { images: [artistImage] } })),
     ).toEqual(artistImage);
+  });
+});
+
+describe("getTrackOwnThumb", () => {
+  it("returns the track's first fetchable own thumb", () => {
+    const stale = image("filesystem--gone", false, "a.jpg");
+    const usable = image("filesystem--loaded", false, "b.jpg");
+    const item = track({ metadata: { images: [stale, usable] } });
+    expect(getTrackOwnThumb(item)).toEqual(usable);
+  });
+
+  it("returns nothing when the track has no own thumb", () => {
+    expect(getTrackOwnThumb(track())).toBeUndefined();
+  });
+
+  it("returns nothing for items that are not tracks", () => {
+    const img = image("filesystem--loaded", false, "cover.jpg");
+    expect(
+      getTrackOwnThumb(album({ metadata: { images: [img] } })),
+    ).toBeUndefined();
+    expect(
+      getTrackOwnThumb(artist({ metadata: { images: [img] } })),
+    ).toBeUndefined();
   });
 });
 

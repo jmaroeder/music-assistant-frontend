@@ -371,6 +371,23 @@ const imageIsUsable = function (img: MediaItemImage) {
 };
 
 /**
+ * A track's own thumbnail: the first fetchable thumb among the track's own
+ * metadata images, mirroring the server's get_track_own_thumb. Undefined for
+ * any other media type and for a track without its own thumb.
+ */
+export const getTrackOwnThumb = function (
+  mediaItem?: MediaItemType | ItemMapping | QueueItem,
+): MediaItemImage | undefined {
+  if (!mediaItem) return;
+  if (!("media_type" in mediaItem) || mediaItem.media_type !== MediaType.TRACK)
+    return;
+  if (!("metadata" in mediaItem) || !mediaItem.metadata.images) return;
+  for (const img of mediaItem.metadata.images) {
+    if (img.type == ImageType.THUMB && imageIsUsable(img)) return img;
+  }
+};
+
+/**
  * Get image from a MediaItem, ItemMapping, or QueueItem.
  */
 export const getMediaItemImage = function (
@@ -406,22 +423,9 @@ export const getMediaItemImage = function (
 
   // a track with artwork of its own may show it instead of the album cover,
   // as the server's prefer_track_artwork setting chooses
-  if (
-    type == ImageType.THUMB &&
-    preferTrackArtwork.value &&
-    "media_type" in mediaItem &&
-    mediaItem.media_type === MediaType.TRACK &&
-    "metadata" in mediaItem &&
-    mediaItem.metadata.images
-  ) {
-    console.debug(
-      "[trackArtwork] gate entered for",
-      (mediaItem as { name?: string }).name,
-      preferTrackArtwork.value,
-    );
-    for (const img of mediaItem.metadata.images) {
-      if (img.type == ImageType.THUMB && imageIsUsable(img)) return img;
-    }
+  if (type == ImageType.THUMB && preferTrackArtwork.value) {
+    const ownThumb = getTrackOwnThumb(mediaItem);
+    if (ownThumb) return ownThumb;
   }
 
   // always prefer album image for tracks
@@ -455,12 +459,6 @@ export const getMediaItemImage = function (
  * Get the URL for a MediaItemImage, handling protocol mismatches and resizing.
  * This is used for MediaItem images (albums, tracks, artists, etc.)
  */
-// Temporary debug hook: expose the gate for browser-console diagnosis; remove before merge.
-if (typeof window !== "undefined") {
-  (window as unknown as { __maGateTest?: unknown }).__maGateTest =
-    getMediaItemImage;
-}
-
 export const getMediaItemImageUrl = function (
   img: MediaItemImage,
   size?: number,

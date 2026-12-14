@@ -33,8 +33,24 @@
       <div v-else class="listitem-prepend">
         <!-- ===== TOUCH (phone/tablet): number / art stay on the left; play moves to the right (see #append) ===== -->
         <template v-if="isTouch">
+          <!-- album view with the track's own artwork: the art takes the number's place -->
           <div
-            v-if="
+            v-if="albumTrackView && albumTrackArtwork"
+            class="media-thumb listitem-media-thumb"
+          >
+            <MediaItemThumb
+              size="50"
+              :item="isAvailable || notInLibrary ? item : undefined"
+              alt=""
+            />
+            <ArtworkSpinner
+              v-if="resolving"
+              class="rounded"
+              spinner-class="size-5"
+            />
+          </div>
+          <div
+            v-else-if="
               albumTrackView &&
               showTrackNumber &&
               'track_number' in item &&
@@ -79,9 +95,40 @@
              a row re-render under a stationary mouse), sending the click to
              the row instead -->
         <template v-else>
+          <!-- album view with the track's own artwork: blue play overlays the art on hover -->
+          <div
+            v-if="albumTrackView && albumTrackArtwork"
+            class="listitem-thumb-area"
+          >
+            <!-- clips the hover blur to the artwork -->
+            <div
+              class="media-thumb listitem-media-thumb overflow-hidden rounded"
+              :class="{ 'is-playable': showPlay }"
+              @click="onPlayAreaClick"
+            >
+              <MediaItemThumb
+                size="50"
+                :item="isAvailable || notInLibrary ? item : undefined"
+                alt=""
+              />
+              <ArtworkSpinner
+                v-if="resolving"
+                class="rounded"
+                spinner-class="size-5"
+              />
+              <span v-if="showPlay" class="listitem-play-blue">
+                <Play
+                  :size="16"
+                  fill="currentColor"
+                  :stroke-width="0"
+                  class="play-icon-centered"
+                />
+              </span>
+            </div>
+          </div>
           <!-- album view: track number that swaps to the blue play on hover -->
           <div
-            v-if="albumTrackView"
+            v-else-if="albumTrackView"
             class="track-number-play"
             :class="{ 'is-playable': showPlay }"
             @click="onPlayAreaClick"
@@ -341,6 +388,7 @@ import ListItem from "@/components/ListItem.vue";
 import NowPlayingBadge from "@/components/NowPlayingBadge.vue";
 import { podcastEpisodeNumber } from "@/components/podcast/podcastEpisodeData";
 import { clickPlaysItem } from "@/composables/clickActions";
+import { preferTrackArtwork } from "@/composables/trackArtworkPreference";
 import { getEventPosition } from "@/composables/useHoldToOpenMenu";
 import { useResolvingItems } from "@/composables/useResolvingItems";
 import { isDark } from "@/composables/useThemePreference";
@@ -355,6 +403,7 @@ import {
   formatDuration,
   getArtistsString,
   getAuthorsNarratorsArray,
+  getTrackOwnThumb,
   truncateString,
 } from "@/helpers/utils";
 import {
@@ -461,6 +510,13 @@ const showPlay = computed(
   () =>
     compProps.item.is_playable && (compProps.isAvailable || notInLibrary.value),
 );
+
+// album track rows show the track's own artwork when the server asks for it
+// and the track carries its own thumb; otherwise the row keeps its number slot
+const albumTrackArtwork = computed(() => {
+  if (!compProps.albumTrackView || !preferTrackArtwork.value) return false;
+  return getTrackOwnThumb(compProps.item) !== undefined;
+});
 
 // tapping the row already plays it when its click-action is "play"
 const showTouchPlay = computed(
