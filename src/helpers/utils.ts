@@ -455,6 +455,12 @@ export const getMediaItemImage = function (
  * Get the URL for a MediaItemImage, handling protocol mismatches and resizing.
  * This is used for MediaItem images (albums, tracks, artists, etc.)
  */
+// Temporary debug hook: expose the gate for browser-console diagnosis; remove before merge.
+if (typeof window !== "undefined") {
+  (window as unknown as { __maGateTest?: unknown }).__maGateTest =
+    getMediaItemImage;
+}
+
 export const getMediaItemImageUrl = function (
   img: MediaItemImage,
   size?: number,

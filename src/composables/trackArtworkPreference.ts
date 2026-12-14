@@ -24,12 +24,17 @@ if (typeof window !== "undefined") {
  * default in place, and a role that may not read the core settings keeps it.
  */
 export const loadPreferTrackArtworkPreference = async function () {
-  if (!authManager.hasScope(Scope.CONFIG_CORE_READ)) return;
+  console.debug("[trackArtwork] loader start");
+  if (!authManager.hasScope(Scope.CONFIG_CORE_READ)) {
+    console.debug("[trackArtwork] loader bail: no CONFIG_CORE_READ scope");
+    return;
+  }
   try {
     const value = await api.getCoreConfigValue(
       "metadata",
       "prefer_track_artwork",
     );
+    console.debug("[trackArtwork] loader got value:", value);
     preferTrackArtwork.value = value === true;
   } catch (err) {
     console.error(
