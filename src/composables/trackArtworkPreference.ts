@@ -8,6 +8,16 @@ import { ref } from "vue";
 /** Reactive mirror of the server's prefer_track_artwork setting. */
 export const preferTrackArtwork = ref(false);
 
+// Temporary debug hook for browser-console diagnosis of the gate; remove before merge.
+declare global {
+  interface Window {
+    __maTrackArtwork?: { pref: typeof preferTrackArtwork };
+  }
+}
+if (typeof window !== "undefined") {
+  window.__maTrackArtwork = { pref: preferTrackArtwork };
+}
+
 /**
  * Read the setting from the metadata controller. The api caches the value, so
  * calling this again after a reconnect is cheap; a failed read leaves the

@@ -414,6 +414,11 @@ export const getMediaItemImage = function (
     "metadata" in mediaItem &&
     mediaItem.metadata.images
   ) {
+    console.debug(
+      "[trackArtwork] gate entered for",
+      (mediaItem as { name?: string }).name,
+      preferTrackArtwork.value,
+    );
     for (const img of mediaItem.metadata.images) {
       if (img.type == ImageType.THUMB && imageIsUsable(img)) return img;
     }
