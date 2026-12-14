@@ -1,3 +1,4 @@
+import { preferTrackArtwork } from "@/composables/trackArtworkPreference";
 import { api } from "@/plugins/api";
 import {
   Artist,
@@ -402,6 +403,21 @@ export const getMediaItemImage = function (
     imageIsUsable(mediaItem.image)
   )
     return mediaItem.image;
+
+  // a track with artwork of its own may show it instead of the album cover,
+  // as the server's prefer_track_artwork setting chooses
+  if (
+    type == ImageType.THUMB &&
+    preferTrackArtwork.value &&
+    "media_type" in mediaItem &&
+    mediaItem.media_type === MediaType.TRACK &&
+    "metadata" in mediaItem &&
+    mediaItem.metadata.images
+  ) {
+    for (const img of mediaItem.metadata.images) {
+      if (img.type == ImageType.THUMB && imageIsUsable(img)) return img;
+    }
+  }
 
   // always prefer album image for tracks
   if ("album" in mediaItem && mediaItem.album) {

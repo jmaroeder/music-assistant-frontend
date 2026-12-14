@@ -57,6 +57,7 @@ import HomeAssistantMenuButton from "@/components/HomeAssistantMenuButton.vue";
 import ServerOutdated from "@/components/ServerOutdated.vue";
 import { Toaster } from "@/components/ui/sonner";
 import { loadRoles } from "@/composables/roles";
+import { loadPreferTrackArtworkPreference } from "@/composables/trackArtworkPreference";
 import { trackLiveSources } from "@/composables/useLiveSources";
 import { useReconnectGrace } from "@/composables/useReconnectGrace";
 import { initGlobalShortcutsSync } from "@/composables/useShortcuts";
@@ -385,6 +386,8 @@ const completeInitialization = async () => {
   store.serverInfo = serverInfo;
   // the roles, with the scopes each grants for the parts of the ui gated on one
   await loadRoles();
+  // the metadata setting that decides whether tracks show their own artwork
+  await loadPreferTrackArtworkPreference();
   // sharing tells a guest from a member by the role itself, so the role counts too
   const userAccess = [
     userInfo.role,

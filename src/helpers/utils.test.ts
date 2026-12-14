@@ -4,6 +4,10 @@ import type {
   MediaItemType,
   QueueItem,
 } from "@/plugins/api/interfaces";
+import { preferTrackArtwork } from "@/composables/trackArtworkPreference";
+import { album } from "../../tests/fixtures/album";
+import { artist } from "../../tests/fixtures/artist";
+import { track } from "../../tests/fixtures/track";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // `getProvider` decides whether an image is considered fetchable: an
@@ -20,6 +24,8 @@ vi.mock("@/plugins/api", () => ({
       })[id],
   },
 }));
+
+vi.mock("@/plugins/auth", () => ({ authManager: { hasScope: vi.fn() } }));
 
 const { getMediaItemImage, getMediaItemImageUrl, getTrackReleaseYear } =
   await import("./utils");
@@ -124,6 +130,55 @@ describe("getMediaItemImage", () => {
     } as unknown as QueueItem;
 
     expect(getMediaItemImage(queueItem)).toEqual(stationImage);
+  });
+});
+
+describe("getMediaItemImage with prefer_track_artwork", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    preferTrackArtwork.value = false;
+  });
+
+  it("prefers the album image for a track while the setting is off", () => {
+    const albumImage = image("filesystem--loaded", false, "album.jpg");
+    const trackImage = image("filesystem--loaded", false, "track.jpg");
+    const item = track({
+      album: album({ metadata: { images: [albumImage] } }),
+      metadata: { images: [trackImage] },
+    });
+    expect(getMediaItemImage(item)).toEqual(albumImage);
+  });
+
+  it("shows a track's own thumb when the setting is on", () => {
+    preferTrackArtwork.value = true;
+    const albumImage = image("filesystem--loaded", false, "album.jpg");
+    const trackImage = image("filesystem--loaded", false, "track.jpg");
+    const item = track({
+      album: album({ metadata: { images: [albumImage] } }),
+      metadata: { images: [trackImage] },
+    });
+    expect(getMediaItemImage(item)).toEqual(trackImage);
+  });
+
+  it("falls back to the album image when a track has no own thumb", () => {
+    preferTrackArtwork.value = true;
+    const albumImage = image("filesystem--loaded", false, "album.jpg");
+    const item = track({
+      album: album({ metadata: { images: [albumImage] } }),
+    });
+    expect(getMediaItemImage(item)).toEqual(albumImage);
+  });
+
+  it("leaves album and artist items alone while the setting is on", () => {
+    preferTrackArtwork.value = true;
+    const albumImage = image("filesystem--loaded", false, "album.jpg");
+    expect(
+      getMediaItemImage(album({ metadata: { images: [albumImage] } })),
+    ).toEqual(albumImage);
+    const artistImage = image("filesystem--loaded", false, "artist.jpg");
+    expect(
+      getMediaItemImage(artist({ metadata: { images: [artistImage] } })),
+    ).toEqual(artistImage);
   });
 });
 
